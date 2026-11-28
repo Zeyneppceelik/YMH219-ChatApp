@@ -1,109 +1,118 @@
-💬 Chat Soket Uygulaması
+# 💬 YMH219 - İstemci-Sunucu Chat Uygulaması
 
-Bu proje, C# dili kullanılarak Visual Studio ortamında geliştirilen bir TCP/IP tabanlı sohbet (chat) uygulamasıdır.
-Uygulama, bir Sunucu (Server) ve bir veya daha fazla İstemci (Client) arasında gerçek zamanlı mesajlaşma imkânı sağlar.
-Amaç, temel socket programlama mantığını kavramak ve ağ üzerinden veri iletimini pratik olarak göstermek.
+![Dil](https://img.shields.io/badge/Dil-C%23-239120)
+![Framework](https://img.shields.io/badge/.NET-8.0-512BD4)
+![Arayüz](https://img.shields.io/badge/Aray%C3%BCz-Windows%20Forms-0078D6)
 
-🧠 Proje Amacı
+## 📌 Proje Hakkında
 
-Bu projenin temel amacı, istemci-sunucu mimarisi ve soket tabanlı iletişim yapısını anlamaktır.
-Uygulama, ağ üzerinden veri gönderme, alma ve yönetme süreçlerini öğretmeyi hedefler.
+Bu proje, **YMH 219 Nesne Tabanlı Programlama** dersi kapsamında C# ve Windows Forms ile geliştirilmiş TCP/IP tabanlı bir sohbet uygulamasıdır. Bir **sunucu** ve ona bağlanan bir veya daha fazla **istemci** aynı bilgisayarda ya da aynı yerel ağda gerçek zamanlı olarak mesajlaşabilir.
 
-⚙️ Özellikler
+Projenin amacı; istemci-sunucu mimarisini, TCP üzerinden veri iletimini, async/await ile eş zamanlı çalışmayı ve arayüzün başka thread'lerden güvenli şekilde güncellenmesini uygulamalı olarak göstermektir.
 
-✅ TCP/IP tabanlı haberleşme
-✅ Gerçek zamanlı mesaj alışverişi
-✅ Aynı anda birden fazla istemci bağlantısı
-✅ Sunucu tarafında bağlantı durumu takibi
-✅ Basit ve kullanıcı dostu konsol arayüzü
+**Kullanılan ders kavramları**
+- TCP/IP temelleri: `TcpListener` (sunucu) ve `TcpClient` (istemci)
+- `NetworkStream` üzerinde `StreamReader` / `StreamWriter` ile satır tabanlı mesajlaşma
+- Asenkron işlemler (`async` / `await`, `CancellationToken`) ve hata yönetimi
+- Thread güvenliği: `lock`, `SemaphoreSlim`, `Invoke` / `BeginInvoke`
+- Form kontrolleri, mesaj listesi ve bağlantı durumu göstergesi
 
-🧩 Kullanılan Teknolojiler
-Teknoloji	Açıklama
-C#	Uygulama dili
-.NET Framework / .NET 6	Çalışma platformu
-System.Net.Sockets	Soket kütüphanesi
-Visual Studio 2022	Geliştirme ortamı
-Console Application	Arayüz tipi
-🏗️ Proje Yapısı
-📁 ChatUygulamasi
- ┣ 📂 ChatServer
- ┃ ┣ Program.cs
- ┃ ┗ ...
- ┣ 📂 ChatClient
- ┃ ┣ Program.cs
- ┃ ┗ ...
- ┣ ChatUygulamasi.sln
- ┗ README.md
+## 🛠 Kullanılan Teknolojiler
 
-🚀 Kurulum ve Çalıştırma
-🔹 1. Projeyi Klonla
-git clone https://github.com/Zeyneppceelik/ChatUygulamasi.git
+| Teknoloji | Açıklama |
+|---|---|
+| C# | Programlama dili |
+| .NET 8 | Çalışma ortamı |
+| Windows Forms | Sunucu ve istemci arayüzleri |
+| System.Net.Sockets | TCP bağlantıları |
+| Visual Studio 2022 | Geliştirme ortamı |
+| NuGet paketleri | Kullanılmamıştır |
 
-🔹 2. Visual Studio’da Aç
+## 🚀 Kurulum ve Çalıştırma
 
-ChatUygulamasi.sln dosyasına çift tıkla.
+1. Depoyu klonlayın:
+   ```sh
+   git clone https://github.com/Zeyneppceelik/YMH219-ChatApp.git
+   ```
+2. `ChatUygulamasi.sln` dosyasını Visual Studio 2022 ile açın.
+3. Çözüme sağ tıklayıp **Başlangıç Projelerini Yapılandır → Birden çok başlangıç projesi** seçin, `ChatServerGUI` ve `ChatClientGUI` için **Başlat** seçin.
+4. **F5** ile başlatın. İkinci bir istemci için `ChatClientGUI\bin\Debug\net8.0-windows\ChatClientGUI.exe` dosyasını ayrıca açabilirsiniz.
 
-Visual Studio içinde açıldıktan sonra “Solution Explorer” üzerinden projeleri görebilirsin.
+**Kullanım**
+1. Sunucu penceresinde portu kontrol edip (varsayılan `7890`) **Sunucuyu Başlat**'a basın.
+2. İstemcide sunucu IP'sini (aynı bilgisayar için `127.0.0.1`, aynı ağdaki başka bilgisayar için sunucu ekranında yazan IP), portu ve kullanıcı adını girip **Bağlan**'a basın.
+3. Mesaj yazıp **Gönder**'e veya Enter'a basın. Özel mesaj için: `/w kullanıcıadı mesaj`
+4. **Bağlantıyı Kes** ile sohbetten ayrılın.
 
-🔹 3. Multiple Startup Projects Ayarı
+> Başka bir bilgisayardan bağlanırken Windows Güvenlik Duvarı sunucu için izin isteyebilir.
 
-Solution’a sağ tıkla → Properties
+## ✨ Temel Özellikler
 
-Startup Project sekmesinde Multiple startup projects seçeneğini işaretle
+**Sunucu (ChatServerGUI)**
+- Belirtilen portta tüm ağ arayüzlerini dinler, aynı anda birden fazla istemciyi kabul eder.
+- **Bağlı istemciler listelenir:** kullanıcı adı, IP adresi:port ve bağlanma saati.
+- Gelen mesajları diğer istemcilere iletir, katılma/ayrılma duyurularını yapar.
+- Tüm olaylar saat bilgisiyle sunucu kayıtlarında gösterilir.
+- Aynı kullanıcı adıyla ikinci bağlantıyı reddeder.
+- Bilgisayarın yerel IP adreslerini gösterir. Port kullanılıyorsa uyarı verir.
 
-Hem ChatServer hem ChatClient için Action = Start yap
+**İstemci (ChatClientGUI)**
+- Sunucu IP'si, port ve **kullanıcı adı** ile bağlanma.
+- **Bağlan**, **Mesaj Gönder** ve **Bağlantıyı Kes** işlevleri.
+- Gönderilen ve alınan mesajlar **zaman bilgisiyle** gösterilir.
+- Bağlantı durumu renkli olarak gösterilir: "Bağlı (ad)" / "Bağlı değil".
+- Sunucu kapanırsa veya bağlantı koparsa uygulama **kapanmaz**, kullanıcıya bildirilir.
 
-Apply → OK butonlarına bas
+**İsteğe bağlı geliştirmeler**
+- Birden fazla istemcinin aynı sohbet odasına katılması
+- **Özel mesaj:** `/w kullanıcıadı mesaj`
+- **Mesaj geçmişinin dosyaya kaydedilmesi:** sunucudaki "Geçmişi Kaydet" butonu
 
-Yeşil ▶️ Start tuşuna bas.
-İki konsol penceresi açılacaktır:
+### Sınıf Yapısı
 
-Biri Server (Sunucu)
+| Proje | Sınıf | Sorumluluğu |
+|---|---|---|
+| ChatServerGUI | `ChatServer` | `TcpListener` ile istemci kabulü, her istemcinin async dinlenmesi, mesaj iletme, özel mesaj, istemci listesi (`lock` ile) |
+| ChatServerGUI | `ClientInfo` | Bağlı istemcinin adı, IP:port, bağlanma saati ve mesaj gönderme (`SemaphoreSlim` ile) |
+| ChatServerGUI | `Form1` | Sunucu arayüzü: başlat/durdur, istemci listesi, kayıtlar, geçmişi kaydetme |
+| ChatClientGUI | `ChatConnection` | Sunucuya bağlanma, mesaj gönderme, gelen mesajları async dinleme, bağlantıyı kesme |
+| ChatClientGUI | `Form1` | İstemci arayüzü: bağlantı bilgileri, mesaj listesi, durum göstergesi |
 
-Diğeri Client (İstemci)
+### Mesaj Protokolü
 
-Server’ı başlattıktan sonra Client penceresinde bağlantı kurarak mesajlaşabilirsin. 💬
+Her mesaj tek bir satırdır (`StreamWriter.WriteLine` / `StreamReader.ReadLine`):
+1. İstemcinin gönderdiği **ilk satır kullanıcı adıdır**.
+2. Sonraki her satır bir sohbet mesajıdır. `/w ad mesaj` ile başlayan satırlar özel mesajdır.
+3. Sunucu mesajları `[gönderen]: mesaj` biçiminde iletir, duyurular `--- ... ---` biçimindedir.
 
-📡 Örnek Çalışma Ekranı
-[SERVER]
-Sunucu başlatıldı...
-Client bağlandı: 127.0.0.1:5050
-> Mesaj alındı: "Merhaba Server!"
-> <img width="1111" height="494" alt="image" src="https://github.com/user-attachments/assets/e1a6801c-6e1d-4d2b-a4cc-2cf026dca7d5" />
+### Hata Yönetimi
 
+| Durum | Davranış |
+|---|---|
+| Sunucu kapalı / IP yanlış | "Sunucuya bağlanılamadı" mesajı, 5 saniye zaman aşımı, uygulama çalışmaya devam eder |
+| Bağlantı aniden koptu | `IOException` yakalanır, istemcide "bağlantı koptu" yazar, butonlar sıfırlanır |
+| Port kullanılıyor / geçersiz port | Sunucuda uyarı mesajı gösterilir |
+| Aynı kullanıcı adı | Sunucu bağlantıyı reddeder ve sebebini bildirir |
+| Olmayan kullanıcıya özel mesaj | Gönderene uyarı gider |
 
-[CLIENT]
-Sunucuya bağlanıldı...
-> Mesaj gönderildi: "Merhaba Server!"
-> <img width="753" height="382" alt="image" src="https://github.com/user-attachments/assets/0ac5d160-7a58-47c7-80da-3b73d2132cfa" />
+## 📸 Ekran Görüntüleri
 
+**İstemci:** bağlantı, katılma duyuruları ve özel mesaj
 
-🧱 Öğrenilen Kavramlar
+![İstemci](screenshots/istemci.png)
 
-TCP/IP bağlantısı kurma
+**Sunucu:** bağlı istemciler listesi ve saatli sunucu kayıtları
 
-Port dinleme ve istemci kabul etme
+![Sunucu](screenshots/sunucu.png)
 
-Veri akışı (stream) üzerinden mesajlaşma
+## 📝 Bilinen Sınırlamalar / Geliştirme Notları
 
-Thread kullanımı (isteğe bağlı geliştirme)
+- Mesajlar şifrelenmeden düz metin olarak gönderilir. Uygulama yalnızca yerel ağ ve eğitim amaçlıdır.
+- Tek bir sohbet odası vardır. Mesaj geçmişi yalnızca "Geçmişi Kaydet" ile dosyaya yazılır, kalıcı veritabanı yoktur.
+- Proje 2025 yılında konsol tabanlı sunucu ve Windows Forms istemci olarak yazılmıştı. 2026'da föy gereksinimlerine göre sunucuya Windows Forms arayüzü eklenmiş, bağlantı kodu async/await ve StreamReader/StreamWriter yapısına geçirilmiştir.
 
-Çoklu istemci bağlantı mantığı
+## 👩‍💻 Geliştirici
 
-📎 Önemli Notlar
-
-Aynı bilgisayarda test edeceksen IP adresini 127.0.0.1 (localhost) olarak gir.
-
-Güvenlik duvarı port erişimini engelliyorsa, ilgili porta izin ver.
-
-Proje hem eğitim hem ağ programlama temeli olarak kullanılabilir.
-
-👩‍💻 Geliştirici
-
-Zeynep Çelik
-💻 GitHub: https://github.com/Zeyneppceelik
-
-🏁 Lisans
-
-Bu proje yalnızca eğitim amaçlıdır.
-Ticari kullanım veya yeniden dağıtım için geliştiricinin izni gereklidir.
+- **Ad Soyad:** Zeynep Çelik
+- **Öğrenci No:** 240541057
+- **Ders:** YMH 219 - Nesne Tabanlı Programlama
