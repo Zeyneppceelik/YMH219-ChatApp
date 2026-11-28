@@ -1,123 +1,119 @@
 ﻿using System;
 using System.Net.Sockets;
-using System.Text;
-using System.Threading;
 using System.Windows.Forms;
 
-// Projenizin isminin "ChatClientGUI" olduğundan emin olun.
-// Farklıysa, buradaki "ChatClientGUI" yazısını kendi proje adınızla değiştirin.
 namespace ChatClientGUI
 {
     public partial class Form1 : Form
     {
-        private TcpClient client;
-        private NetworkStream stream;
-        private Thread receiveThread;
+        // Sunucuyla iletişimi yöneten sınıf (TcpClient + StreamReader/StreamWriter)
+        private readonly ChatConnection connection = new ChatConnection();
 
         // Form ilk oluşturulduğunda çalışan metot (Constructor)
         public Form1()
         {
             // Bu satır, form üzerine koyduğunuz butonları, textbox'ları vb. çizer.
-            // Asla silinmemelidir. Bir önceki hatanızın sebebi bu satırın olmamasıydı.
             InitializeComponent();
+
+            // Bağlantı olayları arka plandan gelir; AppendTextToChatBox ve RunOnUi arayüz thread'ine geçer
+            connection.MessageReceived += message => AppendTextToChatBox(message);
+            connection.Disconnected += reason => RunOnUi(() =>
+            {
+                AppendTextToChatBox(reason);
+                SetConnectedState(false);
+            });
         }
 
         // Form yüklendiğinde başlangıç ayarlarını yapan metot
         private void Form1_Load(object sender, EventArgs e)
         {
-            // Program ilk açıldığında "Gönder" butonu ve mesaj kutusu pasif olsun.
-            btnSend.Enabled = false;
-            txtMessageBox.Enabled = false;
+            SetConnectedState(false);
         }
 
         // "Bağlan" butonuna tıklandığında çalışacak kod
-        private void btnConnect_Click(object sender, EventArgs e)
+        private async void btnConnect_Click(object sender, EventArgs e)
         {
             // Kullanıcı adı boş mu diye kontrol et
-            if (string.IsNullOrWhiteSpace(txtUsername.Text))
+            string username = txtUsername.Text.Trim();
+            if (string.IsNullOrWhiteSpace(username))
             {
                 MessageBox.Show("Lütfen bir kullanıcı adı girin.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return; // Metodun devamını çalıştırma
+                return;
             }
 
+            if (!int.TryParse(txtPort.Text, out int port) || port < 1 || port > 65535)
+            {
+                MessageBox.Show("Lütfen geçerli bir port numarası girin.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            btnConnect.Enabled = false;
+            lblStatus.Text = "Durum: Bağlanıyor...";
             try
             {
-                // Sunucuya bağlanmayı dene
-                client = new TcpClient("127.0.0.1", 7890);
-                stream = client.GetStream();
+                // Sunucuya bağlanmayı dene (kullanıcı adı ilk satır olarak gönderilir)
+                await connection.ConnectAsync(txtServerIp.Text.Trim(), port, username);
 
-                // 1. Adım: Kullanıcı adını sunucuya gönder
-                string username = txtUsername.Text;
-                byte[] usernameBytes = Encoding.UTF8.GetBytes(username);
-                stream.Write(usernameBytes, 0, usernameBytes.Length);
-
-                // 2. Adım: Sunucudan gelen mesajları dinlemek için arkaplanda bir thread başlat
-                receiveThread = new Thread(ReceiveMessages);
-                receiveThread.IsBackground = true; // Ana form kapanınca bu thread de otomatik kapansın
-                receiveThread.Start();
-
-                AppendTextToChatBox("Sunucuya bağlandı!");
-
-                // Bağlantı başarılı olduğunda arayüzü güncelle
-                btnConnect.Enabled = false;
-                txtUsername.ReadOnly = true;
-                btnSend.Enabled = true;
-                txtMessageBox.Enabled = true;
+                AppendTextToChatBox($"Sunucuya bağlandı! ({txtServerIp.Text}:{port})");
+                SetConnectedState(true);
                 txtMessageBox.Focus(); // İmleci mesaj yazma kutusuna odakla
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is SocketException || ex is IOException || ex is ArgumentException)
             {
-                MessageBox.Show("Sunucuya bağlanılamadı: " + ex.Message, "Bağlantı Hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                // Uygulama kapanmaz, kullanıcıya hata gösterilir
+                MessageBox.Show("Sunucuya bağlanılamadı: " + ex.Message +
+                    "\n\nSunucunun açık olduğundan, IP adresi ve portun doğru olduğundan emin olun.",
+                    "Bağlantı Hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                SetConnectedState(false);
             }
         }
 
-        // "Gönder" butonuna tıklandığında çalışacak kod
-        private void btnSend_Click(object sender, EventArgs e)
+        // "Bağlantıyı Kes" butonuna tıklandığında çalışacak kod
+        private void btnDisconnect_Click(object sender, EventArgs e)
         {
-            // Bağlantı var mı ve mesaj kutusu boş değil mi diye kontrol et
-            if (client != null && client.Connected && !string.IsNullOrWhiteSpace(txtMessageBox.Text))
+            connection.Disconnect();
+        }
+
+        // "Gönder" butonuna tıklandığında çalışacak kod
+        private async void btnSend_Click(object sender, EventArgs e)
+        {
+            string message = txtMessageBox.Text.Trim();
+            if (!connection.IsConnected || string.IsNullOrWhiteSpace(message))
+                return;
+
+            try
             {
-                string message = txtMessageBox.Text;
-                byte[] buffer = Encoding.UTF8.GetBytes(message);
-                stream.Write(buffer, 0, buffer.Length);
+                await connection.SendAsync(message);
 
                 // Kendi mesajımızı da "[Siz]:" olarak ekranda gösterelim
                 AppendTextToChatBox($"[Siz]: {message}");
                 txtMessageBox.Clear(); // Mesaj kutusunu temizle
             }
+            catch (Exception ex) when (ex is IOException || ex is ObjectDisposedException || ex is InvalidOperationException)
+            {
+                MessageBox.Show("Mesaj gönderilemedi: " + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
-        // Arkaplanda sürekli çalışarak sunucudan gelen mesajları dinleyen metot
-        private void ReceiveMessages()
+        // Bağlı / bağlı değil durumuna göre butonları ve durum yazısını ayarlar
+        private void SetConnectedState(bool connected)
         {
-            byte[] buffer = new byte[4096]; // Gelen veriler için 4KB'lık bir alan
-            try
-            {
-                while (true)
-                {
-                    int bytesRead = stream.Read(buffer, 0, buffer.Length);
-                    // Eğer 0 byte okunursa, sunucu bağlantıyı kapatmış demektir
-                    if (bytesRead == 0) break;
+            btnConnect.Enabled = !connected;
+            btnDisconnect.Enabled = connected;
+            txtServerIp.ReadOnly = connected;
+            txtPort.ReadOnly = connected;
+            txtUsername.ReadOnly = connected;
+            btnSend.Enabled = connected;
+            txtMessageBox.Enabled = connected;
 
-                    string message = Encoding.UTF8.GetString(buffer, 0, bytesRead);
-                    AppendTextToChatBox(message); // Gelen mesajı ekrana yazdır
-                }
-            }
-            catch
-            {
-                // Hata oluşursa veya bağlantı aniden koparsa
-            }
-            finally
-            {
-                // Döngü bittiğinde veya hata olduğunda bağlantının koptuğunu belirt
-                AppendTextToChatBox("Sunucuyla bağlantı koptu.");
-            }
+            lblStatus.Text = connected ? $"Durum: Bağlı ({connection.Username})" : "Durum: Bağlı değil";
+            lblStatus.ForeColor = connected ? Color.ForestGreen : Color.Firebrick;
         }
 
         // ÖNEMLİ: Arayüz elemanlarını (TextBox gibi) başka bir thread'den güvenli bir şekilde güncellemek için bu metot şart!
         private void AppendTextToChatBox(string text)
         {
-            // Eğer bu metot, arayüzün kendi thread'i dışında bir yerden (örneğin ReceiveMessages'dan) çağrıldıysa...
+            // Eğer bu metot, arayüzün kendi thread'i dışında bir yerden çağrıldıysa...
             if (InvokeRequired)
             {
                 //...bu metodu arayüz thread'i üzerinden tekrar çağır.
@@ -129,11 +125,19 @@ namespace ChatClientGUI
             txtChatBox.AppendText($"[{saat}] {text}" + Environment.NewLine);
         }
 
+        // Verilen işlemi arayüz thread'inde çalıştırır
+        private void RunOnUi(Action action)
+        {
+            if (IsDisposed) return;
+            if (InvokeRequired) BeginInvoke(action);
+            else action();
+        }
+
         // Form üzerindeki 'X' butonuna basıldığında, uygulama kapanmadan önce çalışır
         private void Form1_FormClosing(object sender, FormClosingEventArgs e)
         {
             // Program kapanırken bağlantıyı da düzgünce kapat.
-            client?.Close();
+            connection.Disconnect();
         }
 
         // Mesaj yazma kutusundayken Enter'a basıldığında da mesajı göndermek için
@@ -149,4 +153,3 @@ namespace ChatClientGUI
         }
     }
 }
-
