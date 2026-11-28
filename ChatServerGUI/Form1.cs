@@ -13,6 +13,7 @@ namespace ChatServerGUI
 
             btnStart.Click += btnStart_Click;
             btnStop.Click += btnStop_Click;
+            btnSaveHistory.Click += btnSaveHistory_Click;
             FormClosing += (s, e) => _server.Stop();
             Load += (s, e) => lblIp.Text = "Bu bilgisayarın IP adresi: " + GetLocalIpAddresses();
 
@@ -46,6 +47,41 @@ namespace ChatServerGUI
         {
             _server.Stop();
             UpdateStatus();
+        }
+
+        // Sunucu kayıtlarını (mesaj geçmişini) bir .txt dosyasına kaydeder
+        private void btnSaveHistory_Click(object? sender, EventArgs e)
+        {
+            if (txtLog.TextLength == 0)
+            {
+                MessageBox.Show("Kaydedilecek kayıt yok.", "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            using var dialog = new SaveFileDialog
+            {
+                Title = "Sohbet geçmişini kaydet",
+                Filter = "Metin dosyası (*.txt)|*.txt",
+                FileName = $"sohbet-gecmisi-{DateTime.Now:yyyyMMdd-HHmm}.txt"
+            };
+            if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+            try
+            {
+                using (var writer = new StreamWriter(dialog.FileName, false, System.Text.Encoding.UTF8))
+                {
+                    writer.WriteLine($"Chat Sunucusu - Sohbet Geçmişi ({DateTime.Now:dd.MM.yyyy HH:mm})");
+                    writer.WriteLine(new string('-', 50));
+                    writer.Write(txtLog.Text);
+                }
+                MessageBox.Show("Geçmiş kaydedildi:\n" + dialog.FileName, "Kaydedildi",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                MessageBox.Show("Dosya kaydedilemedi:\n" + ex.Message, "Hata",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void UpdateStatus()

@@ -140,6 +140,13 @@ namespace ChatServerGUI
                     if (message == null) break;            // İstemci bağlantıyı kapattı
                     if (string.IsNullOrWhiteSpace(message)) continue;
 
+                    // Özel mesaj: "/w kullanıcıadı mesaj"
+                    if (message.StartsWith("/w ", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await SendPrivateMessageAsync(client, message.Substring(3));
+                        continue;
+                    }
+
                     Log?.Invoke($"[{username}]: {message}");
                     await BroadcastAsync($"[{username}]: {message}", client);
                 }
@@ -163,6 +170,40 @@ namespace ChatServerGUI
                         await BroadcastAsync($"--- {client.Username} sohbetten ayrıldı. ---", null);
                     }
                 }
+            }
+        }
+
+        /// <summary>"kullanıcıadı mesaj" biçimindeki metni yalnızca hedef kullanıcıya iletir.</summary>
+        private async Task SendPrivateMessageAsync(ClientInfo sender, string text)
+        {
+            string[] parts = text.Trim().Split(' ', 2);
+            if (parts.Length < 2 || string.IsNullOrWhiteSpace(parts[1]))
+            {
+                await sender.SendAsync("--- Özel mesaj biçimi: /w kullanıcıadı mesaj ---");
+                return;
+            }
+
+            string targetName = parts[0];
+            string privateText = parts[1].Trim();
+
+            ClientInfo? target = GetClients()
+                .FirstOrDefault(c => c.Username.Equals(targetName, StringComparison.OrdinalIgnoreCase));
+
+            if (target == null)
+            {
+                await sender.SendAsync($"--- \"{targetName}\" adında bağlı bir kullanıcı yok. ---");
+                return;
+            }
+
+            Log?.Invoke($"[Özel] {sender.Username} -> {target.Username}: {privateText}");
+            try
+            {
+                await target.SendAsync($"[Özel] {sender.Username}: {privateText}");
+                await sender.SendAsync($"[Özel -> {target.Username}]: {privateText}");
+            }
+            catch (Exception ex) when (ex is IOException || ex is ObjectDisposedException)
+            {
+                await sender.SendAsync($"--- Mesaj {target.Username} kullanıcısına iletilemedi. ---");
             }
         }
 

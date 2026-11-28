@@ -86,7 +86,9 @@ namespace ChatClientGUI
                 await connection.SendAsync(message);
 
                 // Kendi mesajımızı da "[Siz]:" olarak ekranda gösterelim
-                AppendTextToChatBox($"[Siz]: {message}");
+                // (özel mesajlarda sunucu zaten "[Özel -> ad]" şeklinde onay gönderiyor)
+                if (!message.StartsWith("/w ", StringComparison.OrdinalIgnoreCase))
+                    AppendTextToChatBox($"[Siz]: {message}");
                 txtMessageBox.Clear(); // Mesaj kutusunu temizle
             }
             catch (Exception ex) when (ex is IOException || ex is ObjectDisposedException || ex is InvalidOperationException)

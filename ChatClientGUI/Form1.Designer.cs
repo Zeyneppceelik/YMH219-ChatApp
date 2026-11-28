@@ -139,6 +139,7 @@
             txtMessageBox.Location = new Point(17, 528);
             txtMessageBox.Margin = new Padding(4, 5, 4, 5);
             txtMessageBox.Name = "txtMessageBox";
+            txtMessageBox.PlaceholderText = "Mesaj yazın... (özel mesaj: /w kullanıcıadı mesaj)";
             txtMessageBox.Size = new Size(505, 31);
             txtMessageBox.TabIndex = 5;
             txtMessageBox.KeyDown += txtMessageBox_KeyDown;
